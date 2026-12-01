@@ -168,7 +168,7 @@ function det(){
 }
 function adm(){
   if(!admin)return home();
-  if(!draft)draft=JSON.parse(JSON.stringify(listas));
+  if(!draft){let d=null;try{d=JSON.parse(ls.get('ck:draft','')||'null')}catch(e){}draft=d||JSON.parse(JSON.stringify(listas))}
   return `<h2>Listas de cajas</h2><p class="sub">Arma una lista por cada tipo de barra. Los chavos revisan las cajas en este orden. Los cambios aplican a las salidas nuevas.</p>
   ${draft.map((l,li)=>`<div class="card"><label class="f">Nombre de la lista<input data-e="l" data-li="${li}" value="${esc(l.n)}" placeholder="Ej. Barra Nanos Beer"></label>
   ${l.cajas.map((cj,ci)=>`<div class="ed"><div class="hdr"><input data-e="c" data-li="${li}" data-ci="${ci}" value="${esc(cj.n)}" placeholder="Nombre de la caja" aria-label="Nombre de la caja"><button class="mini" data-a="cup" data-li="${li}" data-ci="${ci}" aria-label="Subir caja">↑</button><button class="mini" data-a="cdel" data-li="${li}" data-ci="${ci}" aria-label="Quitar caja" style="color:var(--bad)">×</button></div>
@@ -176,9 +176,12 @@ function adm(){
   <button class="btn sm" data-a="iadd" data-li="${li}" data-ci="${ci}" style="margin-top:8px">+ Artículo</button></div>`).join('')}
   <div class="row"><button class="btn sm" data-a="cadd" data-li="${li}">+ Caja</button><button class="btn sm del" data-a="ldel" data-li="${li}">Quitar lista</button></div></div>`).join('')}
   <button class="btn" data-a="ladd" style="width:100%;margin-bottom:12px">+ Nueva lista (otro tipo de barra)</button>
-  <div class="row"><button class="btn" data-a="adm-out">← Salir sin guardar</button><button class="btn pri" data-a="adm-save" style="flex:1">Guardar listas</button></div>`;
+  <p class="note" id="autos" style="text-align:center">Se guarda solo mientras escribes.</p><div class="row"><button class="btn" data-a="adm-out">← Salir</button><button class="btn pri" data-a="adm-save" style="flex:1">Guardar y salir</button></div>`;
 }
-function clean(L){return L.map(l=>({id:l.id||uid(),n:String(l.n||'').trim()||'Lista sin nombre',cajas:l.cajas.map(c=>({id:c.id||uid(),n:String(c.n||'').trim()||'Caja',items:c.items.filter(i=>String(i.n||'').trim()).map(i=>({id:i.id||uid(),n:String(i.n).trim(),q:String(i.q||'').trim()}))})).filter(c=>c.items.length)})).filter(l=>l.cajas.length)}
+function clean(L){return L.map(l=>({id:l.id||uid(),n:String(l.n||'').trim()||'Lista sin nombre',cajas:l.cajas.map(c=>({id:c.id||uid(),n:String(c.n||'').trim()||'Caja',items:c.items.filter(i=>String(i.n||'').trim()).map(i=>({id:i.id||uid(),n:String(i.n).trim(),q:String(i.q||'').trim()}))})).filter(c=>c.items.length||String(c.n||'').trim())})).filter(l=>l.cajas.length||String(l.n||'').trim())}
+let asT=null;
+function autosave(){if(!draft)return;setTimeout(()=>{if(draft)ls.set('ck:draft',JSON.stringify(draft))},0);const st=document.getElementById('autos');if(st){st.textContent='Guardando…';st.style.color=''}
+  clearTimeout(asT);asT=setTimeout(async()=>{if(!draft)return;const L=clean(draft);try{await setDoc(doc(fdb,'ck_listas','main'),{listas:L});listas=L;ls.set('ck:draft','');const e=document.getElementById('autos');if(e){e.textContent='Guardado ✓';e.style.color='var(--ok)'}}catch(err){const e=document.getElementById('autos');if(e){e.textContent='No se pudo guardar. Revisa tu internet; lo que escribiste sigue en este celular.';e.style.color='var(--bad)'}}},1200)}
 
 document.addEventListener('submit',async e=>{
   if(e.target.id==='fl'){e.preventDefault();try{await signInWithEmailAndPassword(auth,ADMIN,new FormData(e.target).get('p'));toast('Listo, eres administrador');go({v:'home'})}catch(err){$('#lerr').textContent='Contraseña incorrecta.'}return}
@@ -191,7 +194,7 @@ document.addEventListener('submit',async e=>{
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset.nota){const c=checks[V.id];if(!c)return;const r=c.reg[t.dataset.nota];if(r){r.nota=t.value;clearTimeout(t._t);t._t=setTimeout(()=>save(c,{reg:c.reg}),500)}return}
-  if(t.dataset.e&&draft){const l=draft[+t.dataset.li];if(t.dataset.e==='l')l.n=t.value;else{const c=l.cajas[+t.dataset.ci];if(t.dataset.e==='c')c.n=t.value;else{const i=c.items[+t.dataset.ii];if(t.dataset.e==='i')i.n=t.value;else i.q=t.value}}}
+  if(t.dataset.e&&draft){setTimeout(autosave,0);const l=draft[+t.dataset.li];if(t.dataset.e==='l')l.n=t.value;else{const c=l.cajas[+t.dataset.ci];if(t.dataset.e==='c')c.n=t.value;else{const i=c.items[+t.dataset.ii];if(t.dataset.e==='i')i.n=t.value;else i.q=t.value}}}
 });
 document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target.dataset&&e.target.dataset.a==='tog'){e.preventDefault();e.target.click()}});
 document.addEventListener('click',async e=>{
@@ -215,15 +218,15 @@ document.addEventListener('click',async e=>{
   if(a==='reg-fin'&&c){if(!c.cajas.every(x=>regDone(c,x)))return toast('Todavía hay cosas sin revisar');const r=resumen(c);await save(c,{estado:'cerrado',regAt:Date.now(),falta:r.falta,roto:r.roto});return go({v:'fin',id:c.id})}
   if(a==='borrar'&&admin){if(!V.conf){V.conf=true;return render()}const id=b.dataset.id;try{await deleteDoc(doc(fdb,'ck_checks',id));delete checks[id];toast('Borrado')}catch(err){toast('No se pudo borrar')}return go({v:'hist'})}
   if(!draft)return;const li=+b.dataset.li,ci=+b.dataset.ci,ii=+b.dataset.ii;
-  if(a==='ladd'){draft.push({id:uid(),n:'',cajas:[{id:uid(),n:'Caja 1',items:[{id:uid(),n:'',q:''}]}]});return render()}
-  if(a==='ldel'){draft.splice(li,1);return render()}
-  if(a==='cadd'){draft[li].cajas.push({id:uid(),n:'Caja '+(draft[li].cajas.length+1),items:[{id:uid(),n:'',q:''}]});return render()}
-  if(a==='cdel'){draft[li].cajas.splice(ci,1);return render()}
-  if(a==='cup'&&ci>0){const L=draft[li].cajas;[L[ci-1],L[ci]]=[L[ci],L[ci-1]];return render()}
-  if(a==='iadd'){draft[li].cajas[ci].items.push({id:uid(),n:'',q:''});render();const ins=document.querySelectorAll(`[data-e="i"][data-li="${li}"][data-ci="${ci}"]`);ins[ins.length-1]?.focus();return}
-  if(a==='idel'){draft[li].cajas[ci].items.splice(ii,1);return render()}
-  if(a==='adm-out'){draft=null;return go({v:'home'})}
-  if(a==='adm-save'){const L=clean(draft);try{await setDoc(doc(fdb,'ck_listas','main'),{listas:L});listas=L;draft=null;toast('Listas guardadas');go({v:'home'})}catch(err){toast('No se pudo guardar')}}
+  if(a==='ladd'){autosave();draft.push({id:uid(),n:'',cajas:[{id:uid(),n:'Caja 1',items:[{id:uid(),n:'',q:''}]}]});return render()}
+  if(a==='ldel'){autosave();draft.splice(li,1);return render()}
+  if(a==='cadd'){autosave();draft[li].cajas.push({id:uid(),n:'Caja '+(draft[li].cajas.length+1),items:[{id:uid(),n:'',q:''}]});return render()}
+  if(a==='cdel'){autosave();draft[li].cajas.splice(ci,1);return render()}
+  if(a==='cup'&&ci>0){autosave();const L=draft[li].cajas;[L[ci-1],L[ci]]=[L[ci],L[ci-1]];return render()}
+  if(a==='iadd'){autosave();draft[li].cajas[ci].items.push({id:uid(),n:'',q:''});render();const ins=document.querySelectorAll(`[data-e="i"][data-li="${li}"][data-ci="${ci}"]`);ins[ins.length-1]?.focus();return}
+  if(a==='idel'){autosave();draft[li].cajas[ci].items.splice(ii,1);return render()}
+  if(a==='adm-out'){if(ls.get('ck:draft','')){clearTimeout(asT);const L=clean(draft);try{await setDoc(doc(fdb,'ck_listas','main'),{listas:L});listas=L;ls.set('ck:draft','')}catch(err){toast('Sin internet: tus cambios siguen guardados en este celular');draft=null;return go({v:'home'})}}draft=null;return go({v:'home'})}
+  if(a==='adm-save'){const L=clean(draft);clearTimeout(asT);try{await setDoc(doc(fdb,'ck_listas','main'),{listas:L});listas=L;ls.set('ck:draft','');draft=null;toast('Listas guardadas');go({v:'home'})}catch(err){toast('No se pudo guardar')}}
 });
 
 onAuthStateChanged(auth,u=>{admin=!!(u&&u.email===ADMIN);if(V.v==='home'||V.v==='hist'||V.v==='det')render()});
