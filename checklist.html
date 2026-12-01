@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checklist de barra · Nanos Beer</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro y rápido, para usar parado junto a la camioneta con el celular
+   IDEA: la hoja de carga que va pegada en cada caja; se palomea renglón por renglón
+   PICTURE: la caja actual como tarjeta grande con sus renglones y la barra de avance de cajas
+   COLOUR and TYPE: negro de barra, amarillo cerveza de Nanos Beer, verde ok, rojo falta; Archivo
+   LAYOUT: una columna, botones grandes, la acción principal siempre abajo */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ea,#121110);--card:light-dark(#fff,#1d1b19);--ink:light-dark(#171512,#f4efe4);--mut:light-dark(#6b655b,#a8a093);--line:light-dark(#e4ddcd,#33302b);--gold:#f5b700;--gold2:light-dark(#fff4cc,#3a2f05);--ok:#12a150;--okb:light-dark(#e3f6ea,#0f2d1c);--bad:#e0322b;--badb:light-dark(#fde6e4,#3a1513);--warn:#f07c00;--warnb:light-dark(#fff0de,#3a2208)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:#171512;color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:12px}
+.cap{width:38px;height:38px;border-radius:50%;background:var(--gold);display:grid;place-items:center;flex:none}
+header h1{font-size:19px;margin:0;font-weight:800;line-height:1.1}header small{display:block;color:#cfc6b4;font-weight:500;font-size:13px}
+main{max-width:720px;margin:0 auto;padding:18px max(4vw,14px) 120px}
+h2{font-size:30px;line-height:1.08;margin:6px 0 4px;font-weight:900;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.big{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;border-radius:16px;padding:18px;margin-bottom:12px;font:inherit;cursor:pointer;color:#171512}
+.big b{font-size:20px;display:block;line-height:1.15}.big span{font-size:14px;opacity:.8}
+.b-go{background:var(--gold)}.b-back{background:#9be3b6}.b-adm{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.num{margin-left:auto;background:#171512;color:#fff;border-radius:99px;padding:3px 11px;font-weight:800;font-size:15px}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:12px}
+input,select,textarea{display:block;width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:5px;min-height:46px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:11px 16px;min-height:46px;cursor:pointer}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#171512}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.sm{min-height:38px;padding:7px 12px;font-size:14px}.btn.del{color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.steps{display:flex;gap:5px;margin:4px 0 14px}.steps i{flex:1;height:8px;border-radius:9px;background:var(--line)}.steps i.d{background:var(--ok)}.steps i.c{background:var(--gold)}
+.box{border-radius:18px;overflow:hidden;border:2px solid #171512;background:var(--card)}
+.box .hd{background:#171512;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.box .hd b{font-size:22px;font-weight:900}.box .hd span{color:var(--gold);font-weight:800;white-space:nowrap}
+.it{display:flex;align-items:center;gap:14px;padding:14px 16px;border-top:1px solid var(--line);cursor:pointer;user-select:none;min-height:60px}
+.it:first-of-type{border-top:0}
+.ck{width:32px;height:32px;border-radius:9px;border:2.5px solid var(--mut);flex:none;display:grid;place-items:center}
+.it.on{background:var(--okb)}.it.on .ck{background:var(--ok);border-color:var(--ok)}
+.it .q{font-weight:800;color:var(--mut);white-space:nowrap;margin-left:auto}
+.it .n{font-size:17px;font-weight:600}
+.rt{padding:12px 16px;border-top:1px solid var(--line)}
+.rt .n{font-size:17px;font-weight:600;display:flex;justify-content:space-between;gap:8px}.rt .n em{font-style:normal;color:var(--mut);white-space:nowrap}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.tri button{font:inherit;font-weight:700;font-size:14px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tri .s-ok.on{background:var(--ok);border-color:var(--ok);color:#fff}.tri .s-falta.on{background:var(--bad);border-color:var(--bad);color:#fff}.tri .s-roto.on{background:var(--warn);border-color:var(--warn);color:#fff}
+.rt.ok{background:var(--okb)}.rt.falta{background:var(--badb)}.rt.roto{background:var(--warnb)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom))}
+.bar .in{max-width:720px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bar .msg{flex:1;font-size:14px;color:var(--mut);font-weight:600}.bar .msg.ok{color:var(--ok)}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.p-cur{background:var(--gold2);color:light-dark(#7a5a00,#f5c842)}.p-ev{background:#dbe8ff;color:#1747a6}.p-ok{background:var(--okb);color:var(--ok)}.p-bad{background:var(--badb);color:var(--bad)}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.li:first-child{border-top:0}.li b{display:block}.li small{color:var(--mut)}
+.ed{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--bg)}
+.ed .r{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:6px;align-items:center;margin-top:6px}
+.ed .r input{margin:0}.ed .hdr{display:flex;gap:6px;align-items:center}.ed .hdr input{font-weight:800;margin:0}
+.mini{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;min-width:38px;min-height:38px;cursor:pointer;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.sum div{border-radius:14px;padding:12px;text-align:center}.sum b{display:block;font-size:30px;line-height:1}.sum span{font-size:13px;font-weight:600}
+.empty{color:var(--mut);text-align:center;padding:18px 6px}
+.note{font-size:14px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#171512;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="cap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#171512" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 12a2 2 0 0 1-2 1.8H7.5a2 2 0 0 1-2-1.8z"/><path d="M9 4h6"/><path d="M9 12l2 2 4-4"/></svg></div><div><h1>Checklist de barra</h1><small>Nanos Beer · Adazy Eventos</small></div></header>
+<main id="app"><p class="empty">Cargando…</p></main>
+<div id="toast" role="status"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, setDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const fb = initializeApp({apiKey:"AIzaSyDP3ZypMhSahfx-e1KEsSh6rsy4IIJakiU",authDomain:"nanos-fizz.firebaseapp.com",projectId:"nanos-fizz",storageBucket:"nanos-fizz.firebasestorage.app",messagingSenderId:"567480397409",appId:"1:567480397409:web:a4c5e7fb65ba931ae00420"});
+const fdb=getFirestore(fb),auth=getAuth(fb),ADMIN="checklist@nanosfizz.app";
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fFecha=f=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f||'');return m?`${+m[3]}/${+m[2]}/${m[1].slice(2)}`:''};
+const ls={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const tick='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+let db=true,admin=false,listas=[],listasV=false,checks={},V={v:'home'},draft=null,tT;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2200)}
+const app=()=>$('#app');
+const items=c=>c.cajas.flatMap(x=>x.items.map(i=>({...i,caja:x.n})));
+const salDone=(c,cj)=>cj.items.every(i=>c.sal&&c.sal[i.id]);
+const regDone=(c,cj)=>cj.items.every(i=>c.reg&&c.reg[i.id]&&c.reg[i.id].e);
+function resumen(c){const r={ok:0,falta:0,roto:0};items(c).forEach(i=>{const e=c.reg&&c.reg[i.id]&&c.reg[i.id].e;if(e)r[e]++});return r}
+const sorted=()=>Object.values(checks).sort((a,b)=>(b.creado||0)-(a.creado||0));
+async function save(c,patch){Object.assign(c,patch);try{await updateDoc(doc(fdb,'ck_checks',c.id),patch)}catch(e){toast('No se guardó. Revisa tu internet.')}}
+function go(v){V=v;render();window.scrollTo(0,0)}
+
+function render(){
+  if(!db){app().innerHTML='<div class="card empty">Sin conexión. Revisa tu internet.</div>';return}
+  const f={home,nueva,sal,reg,fin,hist,det,adm,login}[V.v]||home;app().innerHTML=f();$('.bar')?.remove();
+  const b=V.bar;if(b){document.body.insertAdjacentHTML('beforeend',b);V.bar=null}
+}
+function home(){
+  const enCurso=sorted().filter(c=>c.estado==='salida'),enEv=sorted().filter(c=>c.estado==='evento');
+  return `<h2>¿Qué vas a hacer?</h2><p class="sub">Palomea caja por caja. No puedes pasar a la siguiente caja hasta revisar todo.</p>
+  <button class="big b-go" data-a="nueva"><div><b>Salida a evento</b><span>Revisar todo lo que se sube a la camioneta</span></div></button>
+  <button class="big b-back" data-a="reg-list"><div><b>Regreso de evento</b><span>Revisar que regrese todo completo</span></div>${enEv.length?`<span class="num">${enEv.length}</span>`:''}</button>
+  ${enCurso.length?`<div class="card"><b>Salidas sin terminar</b>${enCurso.map(c=>`<div class="li" data-a="abrir" data-id="${esc(c.id)}"><div><b>${esc(c.evento)}</b><small>${esc(fFecha(c.fecha))} · ${esc(c.resp)} · ${esc(c.listaN)}</small></div><span class="pill p-cur">Continuar</span></div>`).join('')}</div>`:''}
+  ${V.regList?`<div class="card"><b>¿De qué evento regresas?</b>${enEv.length?enEv.map(c=>`<div class="li" data-a="abrir" data-id="${esc(c.id)}"><div><b>${esc(c.evento)}</b><small>Salió ${esc(fFecha(c.fecha))} · ${esc(c.resp)}</small></div><span class="pill p-ev">Revisar regreso</span></div>`).join(''):'<p class="empty">No hay barras fuera. Primero se hace la salida.</p>'}</div>`:''}
+  <button class="big b-adm" data-a="hist"><div><b>Historial</b><span>Salidas y regresos anteriores</span></div></button>
+  ${admin?`<button class="big b-adm" data-a="adm"><div><b>Listas de cajas</b><span>Solo tú: qué lleva cada caja</span></div></button>`:''}
+  <p style="text-align:center;margin-top:18px">${admin?'<button class="btn sm" data-a="salir">Cerrar sesión de administrador</button>':'<button class="btn sm" data-a="login" style="opacity:.7">Entrar como administrador</button>'}</p>`;
+}
+function login(){
+  return `<h2>Administrador</h2><p class="sub">Solo para Adrián: editar las cajas y borrar registros.</p><form class="card" id="fl"><label class="f">Contraseña<input type="password" name="p" autocomplete="current-password" required></label><p class="note" id="lerr" style="color:var(--bad)"></p><div class="row"><button class="btn" type="button" data-a="home">Cancelar</button><button class="btn pri" style="flex:1">Entrar</button></div></form>`;
+}
+function nueva(){
+  if(!listas.length)return `<h2>Salida a evento</h2><div class="card empty">${admin?'Primero arma tu lista de cajas.<br><br><button class="btn pri" data-a="adm">Armar lista de cajas</button>':'Todavía no hay listas de cajas. Avísale a Adrián.'}</div><button class="btn" data-a="home">← Volver</button>`;
+  return `<h2>Salida a evento</h2><p class="sub">Llena estos datos y empieza a revisar.</p><form class="card" id="fn">
+  <label class="f">¿Qué barra llevas?<select name="lista">${listas.map(l=>`<option value="${esc(l.id)}">${esc(l.n)} · ${l.cajas.length} cajas</option>`).join('')}</select></label>
+  <label class="f">Evento (cliente o lugar)<input name="evento" required placeholder="Ej. XV años Jessica, Cuautitlán"></label>
+  <label class="f">Fecha del evento<input name="fecha" type="date" value="${hoy()}" required></label>
+  <label class="f">Tu nombre<input name="resp" required value="${esc(ls.get('ck:resp',''))}" placeholder="Quién revisa"></label>
+  <div class="row"><button class="btn" type="button" data-a="home">Cancelar</button><button class="btn pri" style="flex:1">Empezar revisión</button></div></form>`;
+}
+function stepper(c,i,done){return `<div class="steps">${c.cajas.map((x,k)=>`<i class="${k===i?'c':done(c,x)?'d':''}"></i>`).join('')}</div>`}
+function sal(){
+  const c=checks[V.id];if(!c)return home();const i=V.i||0,cj=c.cajas[i],faltan=cj.items.filter(x=>!(c.sal&&c.sal[x.id])).length,last=i===c.cajas.length-1;
+  V.bar=`<div class="bar"><div class="in">${i>0?'<button class="btn" data-a="prev">←</button>':''}<div class="msg${faltan?'':' ok'}">${faltan?`Te faltan ${faltan} por palomear`:'Caja completa'}</div><button class="btn ${last?'ok':'pri'}" data-a="${last?'sal-fin':'next'}" ${faltan?'disabled':''}>${last?'Terminar salida':'Siguiente caja →'}</button></div></div>`;
+  return `<p class="sub" style="margin:0"><b style="color:var(--ink)">Salida · ${esc(c.evento)}</b> · ${esc(c.resp)}</p>${stepper(c,i,salDone)}
+  <div class="box"><div class="hd"><b>${esc(cj.n)}</b><span>Caja ${i+1} de ${c.cajas.length}</span></div>
+  ${cj.items.map(x=>{const on=c.sal&&c.sal[x.id];return `<div class="it${on?' on':''}" role="checkbox" aria-checked="${on?'true':'false'}" tabindex="0" data-a="tog" data-it="${esc(x.id)}"><span class="ck">${on?tick:''}</span><span class="n">${esc(x.n)}</span><span class="q">${esc(x.q||'')}</span></div>`}).join('')||'<p class="empty">Esta caja no tiene artículos.</p>'}</div>
+  <p class="note">Revisa físicamente cada cosa antes de palomearla.</p>`;
+}
+function reg(){
+  const c=checks[V.id];if(!c)return home();const i=V.i||0,cj=c.cajas[i],faltan=cj.items.filter(x=>!(c.reg&&c.reg[x.id]&&c.reg[x.id].e)).length,last=i===c.cajas.length-1;
+  V.bar=`<div class="bar"><div class="in">${i>0?'<button class="btn" data-a="prev">←</button>':''}<div class="msg${faltan?'':' ok'}">${faltan?`Te faltan ${faltan} por revisar`:'Caja revisada'}</div><button class="btn ${last?'ok':'pri'}" data-a="${last?'reg-fin':'next'}" ${faltan?'disabled':''}>${last?'Terminar regreso':'Siguiente caja →'}</button></div></div>`;
+  return `<p class="sub" style="margin:0"><b style="color:var(--ink)">Regreso · ${esc(c.evento)}</b> · salió con ${esc(c.resp)}</p>${stepper(c,i,regDone)}
+  <div class="box"><div class="hd"><b>${esc(cj.n)}</b><span>Caja ${i+1} de ${c.cajas.length}</span></div>
+  ${cj.items.map(x=>{const r=(c.reg&&c.reg[x.id])||{};return `<div class="rt ${esc(r.e||'')}"><div class="n"><span>${esc(x.n)}</span><em>${esc(x.q||'')}</em></div>
+  <div class="tri"><button class="s-ok${r.e==='ok'?' on':''}" data-a="mk" data-it="${esc(x.id)}" data-e="ok">Regresó</button><button class="s-falta${r.e==='falta'?' on':''}" data-a="mk" data-it="${esc(x.id)}" data-e="falta">Falta</button><button class="s-roto${r.e==='roto'?' on':''}" data-a="mk" data-it="${esc(x.id)}" data-e="roto">Roto</button></div>
+  ${r.e&&r.e!=='ok'?`<input data-nota="${esc(x.id)}" value="${esc(r.nota||'')}" placeholder="¿Qué pasó? Ej. faltan 2, se rompió en el evento">`:''}</div>`}).join('')||'<p class="empty">Esta caja no tiene artículos.</p>'}</div>`;
+}
+function fin(){
+  const c=checks[V.id];if(!c)return home();const r=resumen(c),malos=items(c).filter(i=>c.reg&&c.reg[i.id]&&c.reg[i.id].e!=='ok');
+  return `<h2>${r.falta||r.roto?'Regreso con pendientes':'Regresó todo completo'}</h2><p class="sub">${esc(c.evento)} · ${esc(fFecha(c.fecha))} · ${esc(c.resp)}</p>
+  <div class="sum"><div style="background:var(--okb);color:var(--ok)"><b>${r.ok}</b><span>Regresó</span></div><div style="background:var(--badb);color:var(--bad)"><b>${r.falta}</b><span>Falta</span></div><div style="background:var(--warnb);color:var(--warn)"><b>${r.roto}</b><span>Roto</span></div></div>
+  ${malos.length?`<div class="card"><b>Para revisar con Adrián</b>${malos.map(i=>{const x=c.reg[i.id];return `<div class="li" style="cursor:default"><div><b>${esc(i.n)} ${i.q?`<small>(${esc(i.q)})</small>`:''}</b><small>${esc(i.caja)}${x.nota?' · '+esc(x.nota):''}</small></div><span class="pill ${x.e==='falta'?'p-bad':'p-cur'}">${x.e==='falta'?'Falta':'Roto'}</span></div>`}).join('')}</div>`:''}
+  <button class="btn pri" data-a="home" style="width:100%">Listo</button>`;
+}
+function hist(){
+  const L=sorted();
+  return `<h2>Historial</h2><p class="sub">Toca uno para ver el detalle.</p><div class="card">${L.length?L.map(c=>{const r=resumen(c),p=c.estado==='salida'?'<span class="pill p-cur">Salida sin terminar</span>':c.estado==='evento'?'<span class="pill p-ev">En evento</span>':(r.falta||r.roto)?`<span class="pill p-bad">${r.falta+r.roto} pendiente${r.falta+r.roto===1?'':'s'}</span>`:'<span class="pill p-ok">Completo</span>';
+  return `<div class="li" data-a="det" data-id="${esc(c.id)}"><div><b>${esc(c.evento)}</b><small>${esc(fFecha(c.fecha))} · ${esc(c.resp)}${c.respReg&&c.respReg!==c.resp?' / '+esc(c.respReg):''} · ${esc(c.listaN)}</small></div>${p}</div>`}).join(''):'<p class="empty">Todavía no hay salidas.</p>'}</div><button class="btn" data-a="home">← Volver</button>`;
+}
+function det(){
+  const c=checks[V.id];if(!c)return hist();const r=resumen(c);
+  return `<h2>${esc(c.evento)}</h2><p class="sub">${esc(fFecha(c.fecha))} · salida: ${esc(c.resp)}${c.respReg?' · regreso: '+esc(c.respReg):''} · ${esc(c.listaN)}</p>
+  ${c.estado==='cerrado'?`<div class="sum"><div style="background:var(--okb);color:var(--ok)"><b>${r.ok}</b><span>Regresó</span></div><div style="background:var(--badb);color:var(--bad)"><b>${r.falta}</b><span>Falta</span></div><div style="background:var(--warnb);color:var(--warn)"><b>${r.roto}</b><span>Roto</span></div></div>`:''}
+  ${c.cajas.map(cj=>`<div class="box" style="margin-bottom:12px"><div class="hd"><b>${esc(cj.n)}</b><span>${cj.items.length} cosas</span></div>${cj.items.map(x=>{const s=c.sal&&c.sal[x.id],g=c.reg&&c.reg[x.id];const st=g&&g.e?`<span class="pill ${g.e==='ok'?'p-ok':g.e==='falta'?'p-bad':'p-cur'}">${g.e==='ok'?'Regresó':g.e==='falta'?'Falta':'Roto'}</span>`:s?'<span class="pill p-ev">Salió</span>':'<span class="pill p-cur">Sin revisar</span>';
+  return `<div class="it" style="cursor:default"><span class="n">${esc(x.n)}${g&&g.nota?`<small class="note" style="display:block">${esc(g.nota)}</small>`:''}</span><span class="q">${esc(x.q||'')}</span>${st}</div>`}).join('')}</div>`).join('')}
+  <div class="row">${c.estado!=='cerrado'?`<button class="btn pri" data-a="abrir" data-id="${esc(c.id)}">Continuar</button>`:''}${admin?`<button class="btn del" data-a="borrar" data-id="${esc(c.id)}">${V.conf?'Toca otra vez para borrar':'Borrar'}</button>`:''}<button class="btn" data-a="hist">← Historial</button></div>`;
+}
+function adm(){
+  if(!admin)return home();
+  if(!draft)draft=JSON.parse(JSON.stringify(listas));
+  return `<h2>Listas de cajas</h2><p class="sub">Arma una lista por cada tipo de barra. Los chavos revisan las cajas en este orden. Los cambios aplican a las salidas nuevas.</p>
+  ${draft.map((l,li)=>`<div class="card"><label class="f">Nombre de la lista<input data-e="l" data-li="${li}" value="${esc(l.n)}" placeholder="Ej. Barra Nanos Beer"></label>
+  ${l.cajas.map((cj,ci)=>`<div class="ed"><div class="hdr"><input data-e="c" data-li="${li}" data-ci="${ci}" value="${esc(cj.n)}" placeholder="Nombre de la caja" aria-label="Nombre de la caja"><button class="mini" data-a="cup" data-li="${li}" data-ci="${ci}" aria-label="Subir caja">↑</button><button class="mini" data-a="cdel" data-li="${li}" data-ci="${ci}" aria-label="Quitar caja" style="color:var(--bad)">×</button></div>
+  ${cj.items.map((x,ii)=>`<div class="r"><input data-e="i" data-li="${li}" data-ci="${ci}" data-ii="${ii}" value="${esc(x.n)}" placeholder="Artículo" aria-label="Artículo"><input data-e="q" data-li="${li}" data-ci="${ci}" data-ii="${ii}" value="${esc(x.q||'')}" placeholder="Cant." aria-label="Cantidad"><button class="mini" data-a="idel" data-li="${li}" data-ci="${ci}" data-ii="${ii}" aria-label="Quitar artículo" style="color:var(--bad)">×</button></div>`).join('')}
+  <button class="btn sm" data-a="iadd" data-li="${li}" data-ci="${ci}" style="margin-top:8px">+ Artículo</button></div>`).join('')}
+  <div class="row"><button class="btn sm" data-a="cadd" data-li="${li}">+ Caja</button><button class="btn sm del" data-a="ldel" data-li="${li}">Quitar lista</button></div></div>`).join('')}
+  <button class="btn" data-a="ladd" style="width:100%;margin-bottom:12px">+ Nueva lista (otro tipo de barra)</button>
+  <div class="row"><button class="btn" data-a="adm-out">← Salir sin guardar</button><button class="btn pri" data-a="adm-save" style="flex:1">Guardar listas</button></div>`;
+}
+function clean(L){return L.map(l=>({id:l.id||uid(),n:String(l.n||'').trim()||'Lista sin nombre',cajas:l.cajas.map(c=>({id:c.id||uid(),n:String(c.n||'').trim()||'Caja',items:c.items.filter(i=>String(i.n||'').trim()).map(i=>({id:i.id||uid(),n:String(i.n).trim(),q:String(i.q||'').trim()}))})).filter(c=>c.items.length)})).filter(l=>l.cajas.length)}
+
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='fl'){e.preventDefault();try{await signInWithEmailAndPassword(auth,ADMIN,new FormData(e.target).get('p'));toast('Listo, eres administrador');go({v:'home'})}catch(err){$('#lerr').textContent='Contraseña incorrecta.'}return}
+  if(e.target.id!=='fn')return;e.preventDefault();const f=new FormData(e.target),l=listas.find(x=>x.id===f.get('lista'));if(!l)return;
+  const c={id:uid(),lista:l.id,listaN:l.n,evento:String(f.get('evento')).trim(),fecha:f.get('fecha'),resp:String(f.get('resp')).trim(),cajas:JSON.parse(JSON.stringify(l.cajas)),sal:{},reg:{},estado:'salida',creado:Date.now()};
+  ls.set('ck:resp',c.resp);checks[c.id]=c;
+  try{await setDoc(doc(fdb,'ck_checks',c.id),c)}catch(err){toast('No se pudo guardar. Revisa tu internet.');return}
+  go({v:'sal',id:c.id,i:0});
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.nota){const c=checks[V.id];if(!c)return;const r=c.reg[t.dataset.nota];if(r){r.nota=t.value;clearTimeout(t._t);t._t=setTimeout(()=>save(c,{reg:c.reg}),500)}return}
+  if(t.dataset.e&&draft){const l=draft[+t.dataset.li];if(t.dataset.e==='l')l.n=t.value;else{const c=l.cajas[+t.dataset.ci];if(t.dataset.e==='c')c.n=t.value;else{const i=c.items[+t.dataset.ii];if(t.dataset.e==='i')i.n=t.value;else i.q=t.value}}}
+});
+document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target.dataset&&e.target.dataset.a==='tog'){e.preventDefault();e.target.click()}});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,c=checks[V.id];
+  if(a!=='borrar')V.conf=false;
+  if(a==='home')return go({v:'home'});
+  if(a==='login')return go({v:'login'});
+  if(a==='salir'){await signOut(auth);toast('Sesión cerrada');return go({v:'home'})}
+  if(a==='nueva')return go({v:'nueva'});
+  if(a==='reg-list'){V.regList=!V.regList;return render()}
+  if(a==='hist')return go({v:'hist'});
+  if(a==='adm'){draft=null;return go({v:'adm'})}
+  if(a==='det')return go({v:'det',id:b.dataset.id});
+  if(a==='abrir'){const k=checks[b.dataset.id];if(!k)return;if(k.estado==='salida'){const i=k.cajas.findIndex(x=>!salDone(k,x));return go({v:'sal',id:k.id,i:i<0?k.cajas.length-1:i})}
+    if(k.estado==='evento'){const nm=ls.get('ck:resp','');if(!k.respReg&&nm)save(k,{respReg:nm});const i=k.cajas.findIndex(x=>!regDone(k,x));return go({v:'reg',id:k.id,i:i<0?0:i})}return go({v:'det',id:k.id})}
+  if(a==='tog'&&c){const id=b.dataset.it;c.sal[id]=!c.sal[id];render();save(c,{sal:c.sal});return}
+  if(a==='mk'&&c){const id=b.dataset.it,cur=c.reg[id]||{};c.reg[id]={e:b.dataset.e,nota:b.dataset.e==='ok'?'':(cur.nota||'')};render();save(c,{reg:c.reg});return}
+  if(a==='next'&&c)return go({...V,i:(V.i||0)+1});
+  if(a==='prev'&&c)return go({...V,i:Math.max(0,(V.i||0)-1)});
+  if(a==='sal-fin'&&c){if(!c.cajas.every(x=>salDone(c,x)))return toast('Todavía hay cosas sin palomear');await save(c,{estado:'evento',salAt:Date.now()});toast('Salida lista. ¡Buen evento!');return go({v:'home'})}
+  if(a==='reg-fin'&&c){if(!c.cajas.every(x=>regDone(c,x)))return toast('Todavía hay cosas sin revisar');const r=resumen(c);await save(c,{estado:'cerrado',regAt:Date.now(),falta:r.falta,roto:r.roto});return go({v:'fin',id:c.id})}
+  if(a==='borrar'&&admin){if(!V.conf){V.conf=true;return render()}const id=b.dataset.id;try{await deleteDoc(doc(fdb,'ck_checks',id));delete checks[id];toast('Borrado')}catch(err){toast('No se pudo borrar')}return go({v:'hist'})}
+  if(!draft)return;const li=+b.dataset.li,ci=+b.dataset.ci,ii=+b.dataset.ii;
+  if(a==='ladd'){draft.push({id:uid(),n:'',cajas:[{id:uid(),n:'Caja 1',items:[{id:uid(),n:'',q:''}]}]});return render()}
+  if(a==='ldel'){draft.splice(li,1);return render()}
+  if(a==='cadd'){draft[li].cajas.push({id:uid(),n:'Caja '+(draft[li].cajas.length+1),items:[{id:uid(),n:'',q:''}]});return render()}
+  if(a==='cdel'){draft[li].cajas.splice(ci,1);return render()}
+  if(a==='cup'&&ci>0){const L=draft[li].cajas;[L[ci-1],L[ci]]=[L[ci],L[ci-1]];return render()}
+  if(a==='iadd'){draft[li].cajas[ci].items.push({id:uid(),n:'',q:''});render();const ins=document.querySelectorAll(`[data-e="i"][data-li="${li}"][data-ci="${ci}"]`);ins[ins.length-1]?.focus();return}
+  if(a==='idel'){draft[li].cajas[ci].items.splice(ii,1);return render()}
+  if(a==='adm-out'){draft=null;return go({v:'home'})}
+  if(a==='adm-save'){const L=clean(draft);try{await setDoc(doc(fdb,'ck_listas','main'),{listas:L});listas=L;draft=null;toast('Listas guardadas');go({v:'home'})}catch(err){toast('No se pudo guardar')}}
+});
+
+onAuthStateChanged(auth,u=>{admin=!!(u&&u.email===ADMIN);if(V.v==='home'||V.v==='hist'||V.v==='det')render()});
+onSnapshot(doc(fdb,'ck_listas','main'),s=>{listas=(s.exists()&&s.data().listas)||[];listasV=true;if(V.v!=='adm'&&V.v!=='sal'&&V.v!=='reg'&&V.v!=='nueva'&&V.v!=='login')render()},()=>{});
+onSnapshot(query(collection(fdb,'ck_checks'),orderBy('creado','desc'),limit(300)),s=>{const n={};s.docs.forEach(d=>{n[d.id]={...d.data(),id:d.id}});
+  if((V.v==='sal'||V.v==='reg')&&checks[V.id])n[V.id]=checks[V.id];checks=n;if(V.v!=='adm'&&V.v!=='nueva'&&V.v!=='sal'&&V.v!=='reg'&&V.v!=='login')render()},()=>toast('Sin conexión'));
+render();
+}
+</script>
+</body>
+</html>
