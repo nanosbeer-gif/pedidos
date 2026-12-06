@@ -67,6 +67,7 @@ ITEMS: [
   {marca:"beer",id:"b_cuba",price:100,cat:"ron",name:"Cuba libre",desc:"Ron con Coca-Cola y/o agua mineral, preparada a tu gusto.",groups:[{name:"Preparación",opts:["Quemadita (con sal y limón)","Sin sal y limón"]},{name:"Refresco",opts:["Solo Coca-Cola","Campechana (mitad Coca, mitad mineral)","Pintada (mineral y un toque de Coca)"]},{name:"Banderilla",opts:["Sin banderilla","Gomitas"]}],noSize:true},
   {marca:"beer",id:"b_bubbaloo",price:100,cat:"ron",name:"Bubbaloo punch",desc:"Ron, Delaware Punch, agua mineral y dulce tipo pop.",groups:[{name:"Banderilla",opts:["Sin banderilla","Gomitas"]}],noSize:true,sinAlcohol:true},
   {marca:"beer",id:"b_paloma",price:100,cat:"tequila",name:"Paloma",desc:"Tequila, sal, Squirt y un toque de limón.",groups:[{name:"Escarchado",opts:["Tamarindo","Sal y limón (tradicional)","Sin escarchado"]},{name:"Banderilla",opts:["Sin banderilla","Gomitas","Tamarindo"]}],noSize:true,sinAlcohol:true},
+  {marca:"beer",id:"b_cantarito",price:100,cat:"tequila",name:"Cantarito tequilero",color:"#ff8a3d,#c2410c",desc:"Tequila con jugos de naranja, toronja y limón, Squirt y un toque de sal, servido en su jarrito de barro escarchado.",groups:[{name:"Escarchado",opts:["Chile y sal (tradicional)","Tamarindo","Sin escarchado"]},{name:"Banderilla",opts:["Sin banderilla","Gomitas","Tamarindo"]}],noSize:true,sinAlcohol:true},
   {marca:"beer",id:"b_sunrise",price:100,cat:"tequila",name:"Tequila sunrise",desc:"Tequila, jugo de naranja, agua mineral y granadina.",groups:[{name:"Banderilla",opts:["Sin banderilla","Gomitas","Tamarindo"]}],noSize:true,sinAlcohol:true}
 ],
 // Extras con costo (solo a domicilio)
@@ -127,3 +128,5 @@ FOTOS: {
     if(M.FOTOS[i.id]) M.FOTOS[id] = M.FOTOS[i.id];
   });
 })(window.NF_MENU);
+
+;(function(M){ if(M.FOTOS["nb_cantarito"] && !M.FOTOS["b_cantarito"]) M.FOTOS["b_cantarito"] = M.FOTOS["nb_cantarito"]; })(window.NF_MENU);
