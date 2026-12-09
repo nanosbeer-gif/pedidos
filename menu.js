@@ -35,6 +35,8 @@ ITEMS: [
   {marca:"fizz",id:"barbie",cat:"nano",name:"Barbie Pink",price:60,color:"#ffd1ea,#ff4fb8",desc:"Pulpa de algodón de azúcar, refresco de frutos rojos y agua mineral. Incluye banderilla de gomitas.",groups:[]},
   {marca:"fizz",id:"linterna",cat:"nano",name:"Linterna Verde",price:60,color:"#b6ff6a,#2fae2f",desc:"Sirope y pulpa de manzana verde, Sprite y un toque de limón. Incluye banderilla de gomitas.",groups:[]},
   {marca:"fizz",id:"sangria",cat:"nano",name:"Sangría preparada",price:60,color:"#8a1030,#3a0614",desc:"Escarchada, bien fría.",groups:[]},
+  {marca:"fizz",id:"suero",cat:"nano",name:"Nano suero",price:60,color:"#e6fbff,#7fd6c2",desc:"¡Reanímate! Agua mineral bien fría con sal y limón.",groups:[]},
+  {marca:"fizz",id:"limonmin",cat:"nano",name:"Nano limonada mineral",price:60,color:"#fff9b8,#b6e35a",desc:"Agua mineral con limón, azúcar y sirope de limonada.",groups:[]},
   {marca:"fizz",id:"mojito",cat:"mojitos",name:"Mojito natural",price:60,color:"#e9ffd6,#7fdc5a",desc:"Sprite, un toque de limón, azúcar, menta y hierbabuena.",groups:[{name:"Escarchado",opts:["Con dulce","Sin escarchar"]}]},
   {marca:"fizz",id:"mojitofr",cat:"mojitos",name:"Mojito frutos rojos",price:70,color:"#ff6b8a,#7a1036",desc:"Fresa, blueberry y frambuesa trituradas, sirope de frutos rojos, Sprite, limón, azúcar y hierbabuena.",groups:[]},
   {marca:"fizz",id:"papas",cat:"botanas",name:"Papas locas",price:60,color:"#ff7a1a,#c2410c",desc:"Papas preparadas con chamoy, Jugo Maggi, salsas y limón. ¡Bien locas!",groups:[{name:"¿Qué ingredientes deseas en tus papas?",multi:true,opts:["Salsa botanera","Salsa Valentina","Salsa Maggi","Chamoy","Tajín","Limón","Más sal","Cacahuates japoneses"]}],noSize:true,extraEvento:60},

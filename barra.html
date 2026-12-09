@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="79">
+<meta name="app-ver" content="81">
 <meta name="theme-color" content="#140a2e">
 <link rel="icon" type="image/png" href="icon-barra.png">
 <link rel="apple-touch-icon" href="icon-barra.png">
@@ -15,7 +15,7 @@
 <title>Barra Nano's Fizz</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
 <script src="qrcode.js"></script>
-<script src="menu.js?v=43"></script>
+<script src="menu.js?v=44"></script>
 <style>
 [hidden]{display:none!important}
 /* Panel de barra: eventos arriba, cola de pedidos por estado; pensado para tablet o celular */
@@ -1023,7 +1023,7 @@ function ligaHTML(p){
 // ===== Color fijo por bebida (para que el bartender la identifique de un vistazo) =====
 // [patrón del nombre, fondo, letra opcional]. Si no se da letra, se calcula el contraste (clara → negra, oscura → blanca).
 // Emoji por bebida y por sabor, para reconocerla de un vistazo
-const BEMO = [[/frutos rojos/,"🍓"],[/pitufina/,"❤️"],[/pitufo/,"💙"],[/barbie/,"💖"],[/linterna/,"💚"],[/sangr|clericot/,"🍷"],[/mojito/,"🌿"],[/^ice$/,"🧊"],[/mangonada/,"🥭"],[/soda/,"🥤"],[/frapp/,"☕"],[/bubble|tapioca/,"🧋"],[/pina colada/,"🍍"],[/clamato/,"🍅"],[/tradicional|sola|special|cerveza/,"🍺"],[/caribe/,"🏝️"],[/cuba|quemadita/,"🥃"],[/bubbaloo/,"🍬"],[/paloma/,"🍹"],[/sunrise/,"🌅"],[/medias/,"🩷"],[/gin/,"🍸"],[/mezcalita/,"🌺"],[/margarita/,"🍸"],[/cantarito/,"🏺"],[/papas/,"🍟"]];
+const BEMO = [[/frutos rojos/,"🍓"],[/pitufina/,"❤️"],[/pitufo/,"💙"],[/barbie/,"💖"],[/linterna/,"💚"],[/sangr|clericot/,"🍷"],[/mojito/,"🌿"],[/^ice$/,"🧊"],[/mangonada/,"🥭"],[/soda/,"🥤"],[/frapp/,"☕"],[/bubble|tapioca/,"🧋"],[/pina colada/,"🍍"],[/clamato/,"🍅"],[/tradicional|sola|special|cerveza/,"🍺"],[/caribe/,"🏝️"],[/cuba|quemadita/,"🥃"],[/bubbaloo/,"🍬"],[/paloma/,"🍹"],[/sunrise/,"🌅"],[/medias/,"🩷"],[/gin/,"🍸"],[/mezcalita/,"🌺"],[/margarita/,"🍸"],[/cantarito/,"🏺"],[/suero/,"🧂"],[/limonada mineral/,"🍋"],[/papas/,"🍟"]];
 const SEMO = [[/cereza/,"🍒"],[/mora/,"🫐"],[/frutos rojos/,"🍓"],[/fresa/,"🍓"],[/manzana/,"🍏"],[/mango/,"🥭"],[/maracuya/,"💛"],[/sandia/,"🍉"],[/limon/,"🍋"],[/glitter/,"✨"],[/caramelo/,"🍯"],[/jamaica/,"🌺"],[/chocolate/,"🍫"],[/taro/,"🟣"],[/matcha/,"🍵"]];
 const emoDe = (lista, s) => { const n = normB(s), x = lista.find(e=>e[0].test(n)); return x ? x[1] : ""; };
 const BCOL = [
@@ -1033,7 +1033,7 @@ const BCOL = [
   [/tradicional/,"#6b3e1d","#ffd23f"], [/special/,"#111111","#ffd23f"], [/(nano|cerveza) sola/,"","#ffd23f"],
   [/caribe/,"#1ec8c8"], [/cuba|quemadita/,"#4a230c"], [/bubbaloo/,"#ff7ac0"], [/paloma/,"#8fd3ff"],
   [/sunrise/,"linear-gradient(90deg,#ff9a1f,#e0263a)","#000"], [/clericot/,"#7a1030"], [/medias/,"#f7a8c0"], [/gin/,"#d9dde0"],
-  [/mezcalita/,"#7b1fa2"], [/margarita/,"#c9e86b"], [/cantarito/,"#e0662a"], [/papas/,"#ff7a1a"]
+  [/mezcalita/,"#7b1fa2"], [/margarita/,"#c9e86b"], [/cantarito/,"#e0662a"], [/suero/,"#7fd6c2"], [/limonada mineral/,"#d4e83a"], [/papas/,"#ff7a1a"]
 ];
 const normB = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
 const contraste = hex => { const h = hex.replace("#",""); if(h.length!==6) return "#fff"; const [r,g,b] = [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); return (0.299*r+0.587*g+0.114*b) > 150 ? "#000" : "#fff"; };
@@ -1522,10 +1522,20 @@ function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x
 function fitText(c,t,x,y,max){ let s = 46; while(c.measureText(t).width > max && s > 24){ s -= 2; c.font = `700 ${s}px Nunito, sans-serif`; } c.fillText(t,x,y); }
 
 // ===== Acciones =====
+/* Si la cuenta se borró o cambió la contraseña en Firebase, saca a quien tenga la sesión vieja */
+function verificarSesion(){
+  var u = auth.currentUser; if(!u || typeof u.getIdToken!=="function") return;
+  try{ u.getIdToken(true).catch(function(err){
+    var c = (err && err.code) || "";
+    if(/user-not-found|user-disabled|user-token-expired|invalid-user-token/.test(c)) signOut(auth);
+  }); }catch(e){}
+}
+setInterval(verificarSesion, 120000);
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") verificarSesion(); });
 onAuthStateChanged(auth, u=>{
   const ok = u && u.email === EMAIL;
   $("#login").hidden = ok; $("#panel").hidden = !ok;
-  if(ok){ store.set("nf_staff","1"); listenEventos(); listenPedidos(); listenConfig(); render(); if(sel.view==="stats") cargarStats(); }
+  if(ok){ verificarSesion(); store.set("nf_staff","1"); listenEventos(); listenPedidos(); listenConfig(); render(); if(sel.view==="stats") cargarStats(); }
   else { unsubEv && unsubEv(); unsubPed && unsubPed(); unsubEv = unsubPed = null; known = null; pedidos = []; eventos = []; }
 });
 $("#loginForm").addEventListener("submit", async e=>{
