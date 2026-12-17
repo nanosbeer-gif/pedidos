@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="81">
+<meta name="app-ver" content="82">
 <meta name="theme-color" content="#140a2e">
 <link rel="icon" type="image/png" href="icon-barra.png">
 <link rel="apple-touch-icon" href="icon-barra.png">
@@ -17,6 +17,10 @@
 <script src="qrcode.js"></script>
 <script src="menu.js?v=44"></script>
 <style>
+body.staff [data-qr],body.staff [data-res],body.staff [data-view],body.staff [data-reabrir],body.staff [data-servicio],body.staff [data-gracias],body.staff [data-acc="reemb"],body.staff [data-reembdel],body.staff [data-menuctx="dom"],body.staff [data-ventas],body.staff [data-precerrar],body.staff [data-cerrar],body.staff [data-mtoggle]{display:none!important}
+.rolbdg{display:inline-block;background:#ffb02e;color:#1a0b3a;font-weight:900;border-radius:8px;padding:2px 8px;font-size:12px;margin-left:6px}
+.stf{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:8px 10px;border-radius:12px;border:1px solid var(--line)}
+.stf.on{border-color:#7dff3a;background:#123d2255}
 [hidden]{display:none!important}
 /* Panel de barra: eventos arriba, cola de pedidos por estado; pensado para tablet o celular */
 :root{--bg:#140a2e;--panel:#21124a;--panel2:#2c1a5e;--line:#3f2a7a;--fg:#f3edff;--muted:#b9a9e6;--neon:#7dff3a;--pink:#ff4fb8;--gold:#ffc53d;
@@ -330,6 +334,10 @@ const app = initializeApp({
 });
 const db = getFirestore(app), auth = getAuth(app);
 const EMAIL = "barra@nanosfizz.app";
+const STAFF_EMAIL = "staff@nanosfizz.app"; // perfil Bartender: solo ve los eventos que el administrador le abre
+let ROL = "admin";
+const esStaff = () => ROL==="staff";
+const VISTAS_STAFF = ["home","cola","bart","pantalla","menu"];
 const BASE = "https://nanosbeer-gif.github.io/pedidos/";
 
 // ===== Timbre fuerte: <audio> con WAV generado (suena aunque el iPhone esté en silencio) =====
@@ -493,9 +501,10 @@ soundOn = sndPref; setTimeout(pintarSnd, 0);
 // ===== Datos en vivo =====
 function listenEventos(){
   unsubEv && unsubEv();
-  unsubEv = onSnapshot(query(collection(db,"eventos"), where("estado","==","activo")), snap=>{
+  const qEv = esStaff() ? query(collection(db,"eventos"), where("staff","==",true)) : query(collection(db,"eventos"), where("estado","==","activo"));
+  unsubEv = onSnapshot(qEv, snap=>{
     eventosLoaded = true;
-    eventos = snap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>(b.creado?.toMillis?.()||0)-(a.creado?.toMillis?.()||0));
+    eventos = snap.docs.map(d=>({id:d.id, ...d.data()})).filter(e=>e.estado==="activo").sort((a,b)=>(b.creado?.toMillis?.()||0)-(a.creado?.toMillis?.()||0));
     setLive(true); render(); checkMias();
   }, ()=>setLive(false));
 }
@@ -515,7 +524,9 @@ function listenPedidos(){
   if(!id) return;
   const q = id==="domicilio"
     ? query(collection(db,"pedidos"), where("creado",">=",Timestamp.fromDate(desdeRango(domRango))))
+    : esStaff() ? query(collection(db,"pedidos"), where("evento","==",id), where("modo","==","evento"))
     : query(collection(db,"pedidos"), where("evento","==",id));
+  if(id==="domicilio" && esStaff()) return;
   unsubPed = onSnapshot(q, snap=>{
     let list = snap.docs.map(d=>({id:d.id, ...d.data()}));
     if(id==="domicilio") list = list.filter(p=>p.evento==="domicilio");
@@ -535,6 +546,8 @@ function render(){
   const v = sel.view;
   document.body.classList.toggle("tv", v==="pantalla");
   document.body.classList.toggle("bt", v==="bart");
+  document.body.classList.toggle("staff", esStaff());
+  if(esStaff() && (!VISTAS_STAFF.includes(v) || sel.evento==="domicilio")) return go({view:"home"});
   if(["cola","qr","resumen","pantalla","bart"].includes(v) && sel.evento!=="domicilio" && eventosLoaded && !ev(sel.evento)) return go({view:"home"});
   const keep = {}; document.querySelectorAll("#main input, #main select").forEach(i=>{ if(i.id) keep[i.id] = i.type==="checkbox" ? {c:i.checked} : i.value; });
   const focused = document.activeElement?.id;
@@ -546,11 +559,28 @@ function render(){
   if(v==="cupones" && cupQR) drawCupQR();
 }
 
+function homeStaff(){
+  const cards = eventos.map(e=>`
+    <article class="evc">
+      <div class="evh"><b>${esc(e.nombre)}</b><small>${fecha(e.creado)} · ${menusTxt(e)}</small></div>
+      <div class="evb" style="margin-bottom:6px"><button class="sec" data-menuctx="${e.id}">🥤 Bebidas de este evento</button></div>
+      <div class="evb">
+        ${Array.from({length:e.barras},(_,k)=>`<button class="go" data-cola="${e.id}" data-b="${e.barras>1?k+1:0}">${e.barras>1?bName(e,k+1):"Abrir pedidos"}</button>`).join("")}
+        ${e.barras>1?`<button class="sec" data-cola="${e.id}" data-b="0">Todas las barras</button>`:""}
+      </div>
+      <div class="evb">${Array.from({length:e.barras},(_,k)=>`<button class="sec" data-pant="${e.id}" data-b="${e.barras>1?k+1:0}">📺 Pantalla${e.barras>1?" "+bName(e,k+1).toLowerCase():" de listos"}</button>`).join("")}</div>
+    </article>`).join("");
+  return `<section class="blk"><h2>Tu evento <span class="rolbdg">🍹 Bartender</span></h2>
+    ${cards || `<p class="empty">Todavía no hay un evento abierto para ti. Pídele al encargado que lo active.</p>`}</section>`;
+}
+const staffBtn = e => `<button class="sec stf${e.staff?" on":""}" data-staffev="${e.id}" style="width:100%;justify-content:flex-start">${e.staff?"✅ Bartenders: <b>SÍ</b> ven este evento":"🚫 Bartenders: <b>NO</b> ven este evento"} <small style="margin-left:auto;opacity:.75">toca para cambiar</small></button>`;
 function homeView(){
+  if(esStaff()) return homeStaff();
   const cards = eventos.map(e=>`
     <article class="evc">
       <div class="evh"><b>${esc(e.nombre)}</b><small>${fecha(e.creado)} · ${e.personas} personas · ${e.fisicas?(e.fisicas.length>1?"Barras ":"Barra ")+e.fisicas.join(", "):e.barras+" "+(e.barras>1?"barras":"barra")} · ${menusTxt(e)}</small></div>
       ${servicioBtn(e)}
+      ${staffBtn(e)}
       ${menusBtns(e)}
       <div class="evb" style="margin-bottom:6px"><button class="sec" data-menuctx="${e.id}">🥤 Bebidas de este evento</button></div>
       <div class="evb">
@@ -732,7 +762,7 @@ let menuCfg = {}, agotados = {}, tienda = null, menuMarca = "fizz", freshForm = 
 let menuCtx = (()=>{ try{ return localStorage.getItem("nb_menuctx") || "dom"; }catch{ return "dom"; } })();
 // true = agotado · "nd" = no disponible para este evento/domicilio (ni se muestra)
 const agDe = ctx => (ctx==="dom" ? menuCfg.agotados : (menuCfg.ev && menuCfg.ev[ctx])) || {};
-function ctxValido(){ if(menuCtx!=="dom" && eventosLoaded && !eventos.some(e=>e.id===menuCtx)) menuCtx = "dom"; agotados = agDe(menuCtx); }
+function ctxValido(){ if(menuCtx!=="dom" && eventosLoaded && !eventos.some(e=>e.id===menuCtx)) menuCtx = "dom"; if(esStaff() && menuCtx==="dom" && eventos.length) menuCtx = eventos[0].id; agotados = agDe(menuCtx); }
 function setMenuCtx(c){ menuCtx = c; try{ localStorage.setItem("nb_menuctx", c); }catch{} ctxValido(); }
 const ctxMarcas = () => menuCtx==="dom" ? ["fizz","beer"] : evMarcas(eventos.find(e=>e.id===menuCtx));
 const ctxItem = i => menuCtx!=="dom" || (i.marca!=="bar" && !(i.marca==="beer" && !i.price));
@@ -979,8 +1009,8 @@ function colaView(){
     ${sel.evento==="domicilio"?`<div class="rangos">${RANGOS.map(([k,n])=>`<button class="rg" data-rango="${k}" aria-pressed="${domRango===k}">${n}</button>`).join("")}</div>`:""}
     ${sel.evento==="domicilio"?`<button class="sec" data-ventas style="width:100%;margin:0 0 10px">📋 Copiar ventas para el HTML de ventas <small style="opacity:.75">(${RANGOS.find(r=>r[0]===domRango)?.[1]||""})</small></button>`:""}
     ${sel.evento!=="domicilio" && e && e.estado!=="cerrado" ? `<button class="sec bvbtn" data-bart>🍹 Cambiar a vista Bartender</button>` : ""}
-    ${sel.evento!=="domicilio" && e && e.estado!=="cerrado" ? servicioBtn(e) : ""}
-    ${sel.evento!=="domicilio" && e && e.estado!=="cerrado" ? graciasBtn(e) : ""}
+    ${sel.evento!=="domicilio" && e && e.estado!=="cerrado" && !esStaff() ? servicioBtn(e) : ""}
+    ${sel.evento!=="domicilio" && e && e.estado!=="cerrado" && !esStaff() ? graciasBtn(e) : ""}
     ${sel.evento!=="domicilio" ? invBanner(e) : ""}
     ${sel.evento!=="domicilio" && e && e.estado!=="cerrado" ? asigBar(e) : ""}
     ${sel.evento!=="domicilio" && e && e.estado!=="cerrado"?`<a class="sec" href="index.html?e=${encodeURIComponent(sel.evento)}&b=${sel.barra||1}&staff=1" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;box-sizing:border-box;margin:0 0 10px;font-weight:800">➕ Pedido en barra (invitado sin celular) · abre el menú</a>`:""}
@@ -1533,16 +1563,19 @@ function verificarSesion(){
 setInterval(verificarSesion, 120000);
 document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") verificarSesion(); });
 onAuthStateChanged(auth, u=>{
-  const ok = u && u.email === EMAIL;
+  const ok = !!u && (u.email === EMAIL || u.email === STAFF_EMAIL);
+  ROL = ok && u.email === STAFF_EMAIL ? "staff" : "admin";
   $("#login").hidden = ok; $("#panel").hidden = !ok;
-  if(ok){ verificarSesion(); store.set("nf_staff","1"); listenEventos(); listenPedidos(); listenConfig(); render(); if(sel.view==="stats") cargarStats(); }
+  if(ok){ verificarSesion(); store.set("nf_staff","1"); if(esStaff() && !VISTAS_STAFF.includes(sel.view)){ sel = {view:"home"}; store.set("nf_sel", JSON.stringify(sel)); } listenEventos(); listenPedidos(); listenConfig(); render(); if(sel.view==="stats" && !esStaff()) cargarStats(); }
   else { unsubEv && unsubEv(); unsubPed && unsubPed(); unsubEv = unsubPed = null; known = null; pedidos = []; eventos = []; }
 });
 $("#loginForm").addEventListener("submit", async e=>{
   e.preventDefault();
   const btn = $("#loginBtn"); btn.disabled = true; $("#loginErr").textContent = "";
-  try{ await signInWithEmailAndPassword(auth, EMAIL, $("#pass").value); }
-  catch{ $("#loginErr").textContent = "Contraseña incorrecta. Revisa e intenta de nuevo."; }
+  const pw = $("#pass").value;
+  try{ await signInWithEmailAndPassword(auth, EMAIL, pw); }
+  catch{ try{ await signInWithEmailAndPassword(auth, STAFF_EMAIL, pw); }
+    catch{ $("#loginErr").textContent = "Contraseña incorrecta. Revisa e intenta de nuevo."; } }
   btn.disabled = false;
 });
 document.addEventListener("submit", async e=>{
@@ -1590,6 +1623,9 @@ document.addEventListener("submit", async e=>{
 });
 document.addEventListener("click", async e=>{
   const t = e.target.closest("button"); if(!t) return;
+  if(t.dataset.salir!==undefined){ signOut(auth); return; }
+  if(t.dataset.staffev){ if(esStaff()) return; const e0 = eventos.find(x=>x.id===t.dataset.staffev); if(!e0) return; const v = !e0.staff; e0.staff = v; render();
+    updateDoc(doc(db,"eventos",e0.id), {staff: v}).catch(()=>{ e0.staff = !v; render(); alert("No se pudo guardar. Revisa el internet."); }); return; }
   if(t.dataset.acc){ const p0 = pedidos.find(x=>x.id===t.dataset.pid); accion = {id:t.dataset.pid, tipo:t.dataset.acc, motivo:"", prep: p0 && (p0.estado==="lista" || p0.rep) ? true : p0 && p0.estado==="nuevo" ? false : undefined}; render(); return; }
   if(t.dataset.prep!==undefined && accion){ accion.prep = t.dataset.prep==="1"; render(); return; }
   if(t.dataset.prepset){ t.disabled = true; const p0 = pedidos.find(x=>x.id===t.dataset.prepset); try{ await updateDoc(doc(db,"pedidos",t.dataset.prepset), {preparado: !(p0 && p0.preparado)}); }catch{} render(); return; }
