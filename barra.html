@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="85">
+<meta name="app-ver" content="87">
 <meta name="theme-color" content="#140a2e">
 <link rel="icon" type="image/png" href="icon-barra.png">
 <link rel="apple-touch-icon" href="icon-barra.png">
@@ -124,6 +124,12 @@ body.tv .wrap{max-width:none}
 .big.xl .tvn{padding:2.6vmin 1.2vmin}.big.xl .tvn span{font-size:9vmin}.big.xl .tvn b{font-size:4.6vmin}
 .tvgrid.big.m{grid-template-columns:repeat(auto-fill,minmax(23vmin,1fr))}
 .tvgrid.big.mm{grid-template-columns:repeat(auto-fill,minmax(18vmin,1fr))}
+.tvqr{flex:none;align-self:flex-end;display:flex;flex-direction:column;align-items:center;gap:.8vmin;margin-top:1vmin}
+.tvqr .qb{position:relative;background:#fff;border:.6vmin solid #ff4fb8;border-radius:1.8vmin;padding:.9vmin;line-height:0}
+.tvqr svg{width:16vmin;height:16vmin;display:block}
+.tvqr .qb img{position:absolute;left:50%;top:50%;width:4.4vmin;height:4.4vmin;transform:translate(-50%,-50%);border-radius:50%;background:#fff;box-shadow:0 0 0 .5vmin #fff}
+.tvqr b{font-size:1.9vmin;font-weight:900;color:#7dff3a;white-space:nowrap;letter-spacing:.2px}
+@media (orientation:portrait){.tvqr svg{width:13vmin;height:13vmin}.tvqr .qb img{width:3.6vmin;height:3.6vmin}}
 .tvn{background:var(--panel2);border-radius:1.6vmin;padding:1vmin .8vmin;text-align:center;min-width:0}
 /* Nombre grande, número chico */
 .tvn span{display:block;font-weight:800;font-size:3.4vmin;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1173,6 +1179,15 @@ function trackLista(list){
   for(const id in tvLista) if(!listos.some(p=>p.id===id)){ delete tvLista[id]; cambio = true; }
   if(cambio) try{ localStorage.setItem("nf_tvlista", JSON.stringify(tvLista)); }catch{}
 }
+// QR chiquito en la esquina de "Preparando" para que pidan escaneando la pantalla desde su mesa
+const tvQRcache = {};
+function tvQR(e){
+  if(!window.qrcode) return "";
+  const url = linkEvento(e, sel.barra || 1);
+  if(!tvQRcache[url]){ try{ const q = qrcode(0,"H"); q.addData(url); q.make(); tvQRcache[url] = q.createSvgTag({cellSize:4, margin:0, scalable:true}); }catch(er){ return ""; } }
+  const lg = logosDe(evMarcas(e))[0];
+  return `<div class="tvqr"><div class="qb">${tvQRcache[url]}${lg?`<img src="${lg.getAttribute("src")}" alt="">`:""}</div><b>📱 Escanea y pide desde tu mesa</b></div>`;
+}
 function pantallaView(){
   const e = ev(sel.evento); if(!e) return `<p class="empty">Evento no encontrado.</p>`;
   const mine = pedidos.filter(p=>!sel.barra || p.barra===sel.barra);
@@ -1189,7 +1204,7 @@ function pantallaView(){
       <button class="sec tvx" data-salirtv>Salir</button></header>
     <div class="tvcols">
       <section class="tvlist"><h2>🥤 ¡Listas! Pasa por tu bebida</h2><div class="tvgrid big${listos.length>12?" mm":listos.length>6?" m":listos.length<=4?" xl":""}">${listos.length?listos.map(tagL).join(""):`<p class="tvempty">Aquí aparecen los números listos</p>`}</div></section>
-      <section class="tvprep"><h2>Preparando</h2><div class="tvgrid">${prep.length?prep.map(tag).join(""):`<p class="tvempty">—</p>`}</div></section>
+      <section class="tvprep"><h2>Preparando</h2><div class="tvgrid">${prep.length?prep.map(tag).join(""):`<p class="tvempty">—</p>`}</div>${tvQR(e)}</section>
     </div>
     ${prepStats(e).n>=5?`<p class="tvprom">⏱ Hoy preparamos cada bebida en promedio en <b>${fmtT(prepStats(e).avg)}</b> min</p>`:""}
     <p class="tvfoot">Escanea el QR, pide tu bebida y espera tu nombre aquí</p>
