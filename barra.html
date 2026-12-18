@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="89">
+<meta name="app-ver" content="90">
 <meta name="theme-color" content="#140a2e">
 <link rel="icon" type="image/png" href="icon-barra.png">
 <link rel="apple-touch-icon" href="icon-barra.png">
@@ -811,8 +811,10 @@ function menuView(){
   ctxValido();
   const ms = ctxMarcas(); if(!ms.includes(menuMarca)) menuMarca = ms[0];
   const ev = eventos.find(e=>e.id===menuCtx);
-  const cats = NFM.CATS.filter(c=>c.marca===menuMarca);
-  const its = NFM.ITEMS.filter(i=>i.marca===menuMarca && ctxItem(i));
+  // Las secciones "para todos" (Botanas, Para reanimarte) salen en cualquier menú: Fizz, Beer o Bar
+  const cats = NFM.CATS.filter(c=>c.marca===menuMarca || c.todas).sort((a,b)=>(a.todas?1:0)-(b.todas?1:0));
+  const catTodas = new Set(NFM.CATS.filter(c=>c.todas).map(c=>c.id));
+  const its = NFM.ITEMS.filter(i=>(i.marca===menuMarca || catTodas.has(i.cat)) && ctxItem(i));
   const nAg = its.filter(i=>agotados[i.id]===true).length, nNd = its.filter(i=>agotados[i.id]==="nd").length;
   return `<div class="crumb"><button class="sec" data-home>← Inicio</button><div><b>Bebidas disponibles</b></div></div>
     <p class="hint" style="margin-bottom:6px"><b>¿Para dónde?</b> Cada evento y el domicilio se manejan por separado.</p>
