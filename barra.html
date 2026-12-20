@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="93">
+<meta name="app-ver" content="94">
 <meta name="theme-color" content="#140a2e">
 <link rel="icon" type="image/png" href="icon-barra.png">
 <link rel="apple-touch-icon" href="icon-barra.png">
@@ -223,6 +223,13 @@ body.bt .top h1,body.bt .top img,body.bt #outBtn{display:none}
 .btlist{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 .btc{background:var(--panel);border:1px solid var(--line);border-left:8px solid var(--neon);border-radius:16px;padding:14px}
 .btc header{display:flex;align-items:center;gap:12px}
+.btentsec{margin-top:22px;border-top:2px dashed var(--line);padding-top:14px}
+.btentsec h3{margin:0 0 10px;font-size:20px;color:var(--neon)}
+.btentc{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--neon);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.btentc .who{flex:1;min-width:0}.btentc .who b{display:block;font-size:24px;line-height:1.1}
+.btentc .who small{color:var(--muted);font-weight:700}
+.btentc .nm{font-family:var(--display);color:var(--neon);font-size:18px}
+.btentb{all:unset;cursor:pointer;flex:none;font-weight:900;font-size:16px;padding:12px 14px;border-radius:12px;background:#ff4fb8;color:#fff}
 .btn0{font-family:var(--display);font-size:20px;line-height:1;align-self:flex-start;margin-top:6px;color:var(--neon);font-variant-numeric:tabular-nums}
 .btwho b{display:block;font-size:32px;line-height:1.08;overflow-wrap:anywhere}
 .crono{display:inline-block;margin-top:4px;font-weight:900;font-size:13px;padding:2px 8px;border-radius:999px}
@@ -575,7 +582,7 @@ function render(){
   Object.entries(keep).forEach(([id,val])=>{ const i=document.getElementById(id); if(!i) return; if(val && typeof val==="object") i.checked = val.c; else i.value = val; });
   if(focused){ const f=document.getElementById(focused); if(f && f.matches("input,select")) f.focus(); }
   if(v==="qr" || v==="fijos"){ drawQRs(); drawTents(); }
-  if(v==="cola") filtrarEnt();
+  if(v==="cola" || v==="bart") filtrarEnt();
   if(v==="cupones" && cupQR) drawCupQR();
 }
 
@@ -1011,7 +1018,18 @@ function bartView(){
         ${opsResto(it).map(o=>{ o = o.replace(/\s*\(\+\$[\d,]+\)/g,""); const k = o.indexOf(":"); return `<div class="btop">${k>0?`<span>${esc(o.slice(0,k))}:</span> ${esc(o.slice(k+1).trim())}`:esc(o)}</div>`; }).join("")}
         ${it.nota && !(esSinAlc(p,it) && /^\s*sin\s+alcohol\W*$/i.test(it.nota))?`<div class="nota btnota">📝 ${esc(it.nota)}</div>`:""}</li>`).join("")}</ul>
       <button class="btlista" data-id="${p.id}" data-to="lista">✅ ¡Lista!</button></article>`; }).join("")}</div>`
-      : `<p class="btempty">🙌 Nada por preparar.<br><small>Aquí aparecen las bebidas en cuanto el encargado las pase a Preparar.</small></p>`}`;
+      : `<p class="btempty">🙌 Nada por preparar.<br><small>Aquí aparecen las bebidas en cuanto el encargado las pase a Preparar.</small></p>`}
+    ${misListas(e, mine)}`;
+}
+// Bebidas que YO preparé y ya están listas: las entrego desde mi misma pantalla
+function misListas(e, mine){
+  const l = e ? mine.filter(p=>p.estado==="lista" && e.prep && e.prep[p.id] && e.prep[p.id].b===MY_BID) : [];
+  if(!l.length) return "";
+  return `<section class="btentsec"><h3>✅ Mis listas para entregar (${l.length})</h3>
+    ${l.length>3?`<div class="entq"><input id="entQb" type="text" inputmode="numeric" autocomplete="off" placeholder="🔎 Número"><button class="sec" data-entclr>✕</button></div>`:""}
+    <p class="enthint">🛡️ Pide su celular o su tarjetita antes de entregar.</p>
+    <div id="btent">${l.map(p=>`<div class="btentc" data-num="${esc(String(p.numero||""))}"><div class="who"><b>${esc(p.nombre)}</b><small><span class="nm">${esc(p.numero)}</span> · ${(p.items||[]).map(it=>esc(it.nombre)).join(", ")}</small></div>
+      <button class="btentb" data-id="${p.id}" data-to="entregado">Entregada</button></div>`).join("")}</div></section>`;
 }
 // Agradecimiento + propina para los invitados que ya pidieron (se manda a todos sus celulares)
 let graciasOk = false;
@@ -1396,13 +1414,15 @@ async function manEnviar(){
 document.addEventListener("change", e=>{ if(e.target.id==="manIt") manOps(); });
 // Entrega rápida: teclea el número y solo queda ese pedido
 function filtrarEnt(){
+  const b = document.getElementById("entQb");
+  if(b){ const qb = b.value.replace(/\D/g,""); document.querySelectorAll("#btent > .btentc").forEach(c=>{ c.hidden = !!qb && !String(c.dataset.num||"").startsWith(qb); }); }
   const i = document.getElementById("entQ"); if(!i) return;
   const q = i.value.replace(/\D/g,""); let n = 0;
   document.querySelectorAll("#list > .ord").forEach(c=>{ const ok = !q || String(c.dataset.num||"").startsWith(q); c.hidden = !ok; if(ok) n++; });
   let x = document.getElementById("entNone"); if(x) x.remove();
   if(q && !n) document.getElementById("list").insertAdjacentHTML("afterbegin", `<p class="entnone" id="entNone">No hay bebida lista con el número ${q}</p>`);
 }
-document.addEventListener("input", e=>{ if(e.target.id==="entQ") filtrarEnt(); });
+document.addEventListener("input", e=>{ if(e.target.id==="entQ" || e.target.id==="entQb") filtrarEnt(); });
 document.addEventListener("input", e=>{ if(e.target.id!=="insQ") return; const q = e.target.value.trim().toLowerCase(); document.querySelectorAll("#insChips [data-insn]").forEach(b=>{ b.hidden = q && !b.dataset.insn.includes(q); }); });
 
 // ===== Menús por evento (Fizz / Beer / Bar) =====
@@ -1786,10 +1806,10 @@ document.addEventListener("click", async e=>{
     try{ await updateDoc(doc(db,"eventos",t.dataset.cerrar), {estado:"cerrado"}); await guardarAsign(asignSin(t.dataset.cerrar)); cerrando = null; if(cerrados){ const e = eventos.find(x=>x.id===t.dataset.cerrar); if(e) cerrados.unshift({...e, estado:"cerrado"}); } go({view:"home"}); }
     catch{ t.disabled = false; }
   }
-  else if(t.dataset.entclr!==undefined){ const i = document.getElementById("entQ"); if(i){ i.value = ""; filtrarEnt(); i.focus(); } }
+  else if(t.dataset.entclr!==undefined){ const i = document.getElementById("entQ") || document.getElementById("entQb"); if(i){ i.value = ""; filtrarEnt(); i.focus(); } }
   else if(t.dataset.to){
     t.disabled = true;
-    if(t.dataset.to==="entregado"){ const i = document.getElementById("entQ"); if(i && i.value){ i.value = ""; setTimeout(()=>{ const j = document.getElementById("entQ"); if(j){ j.value = ""; filtrarEnt(); } },0); } }
+    if(t.dataset.to==="entregado"){ const i = document.getElementById("entQ") || document.getElementById("entQb"); if(i && i.value){ i.value = ""; setTimeout(()=>{ const j = document.getElementById("entQ") || document.getElementById("entQb"); if(j){ j.value = ""; filtrarEnt(); } },0); } }
     const p = pedidos.find(x=>x.id===t.dataset.id), e = p && p.modo==="evento" ? ev(p.evento) : null;
     try{
       const ahora = Date.now(), antes = p && p.estado;
