@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="79">
+<meta name="app-ver" content="83">
 <meta name="theme-color" content="#140a2e">
 <link rel="icon" type="image/png" href="icon-fizz.png">
 <link rel="apple-touch-icon" href="icon-fizz.png">
@@ -522,6 +522,7 @@ function openItem(id){
   if(mode==="evento" && !eventoOk) return closedSheet();
   const xtra = mode==="evento" && (ITEMS.find(x=>x.id===id)||{}).extraEvento;
   if(mode==="evento" && !xtra && activeEvento()){ activeEventoFresco().then(a=>{ if(a) lockSheet(a); else openItem(id); }); return; }
+  if(mode==="evento" && !xtra){ const r = esperaRestante(); if(r>0) return esperaSheet(r); }
   if(mode==="domicilio" && !tiendaAbierta().abierta) return cerradoSheet();
   const i = ITEMS.find(x=>x.id===id);
   if(MARCAS[i.marca] && MARCAS[i.marca].alcohol && !store.get("nf_18")) return ageSheet(i.marca);
@@ -545,6 +546,7 @@ function openItem(id){
     <div style="margin-top:18px"><button class="primary" data-add="${i.id}">${xtra?`Pedir · pago ${money(xtra)} en barra`:mode==="evento"?"Pedir esta bebida":"Agregar al pedido"}</button></div>`);
 }
 function addItem(id){
+  if(mode==="evento"){ const r = esperaRestante(); if(r>0) return esperaSheet(r); }
   stat("carrito");
   const i = ITEMS.find(x=>x.id===id);
   const big = (document.querySelector('input[name="size"]:checked')||{}).value==="1";
@@ -581,7 +583,8 @@ function openCart(){
      <small>${[...l.choices, l.note && ("Nota: "+esc(l.note))].filter(Boolean).join(" · ")}</small>
      <button class="rm" data-rm="${k}">Quitar</button></div><div>${mode==="domicilio"?money(l.qty*l.unit):""}</div></div>`).join("");
   const datos = mode==="evento"
-    ? `<label class="f" for="nombre">Tu nombre<input class="t" id="nombre" maxlength="40" autocomplete="given-name" placeholder="${STAFF?"Nombre del invitado":"Para llamarte cuando esté lista"}" value="${STAFF?"":esc(store.get("nf_nombre")||"")}"></label>`
+    ? (nomFijo() ? `<label class="f" for="nombre">Tu nombre<input class="t" id="nombre" maxlength="40" value="${esc(nomFijo())}" readonly style="opacity:.85"></label><p style="font-size:12.5px;color:var(--muted);margin:-4px 0 8px">🔒 Es tu nombre en esta fiesta. Si alguien de tu mesa no trae celular, que pida directo en la barra.</p>`
+      : `<label class="f" for="nombre">Tu nombre<input class="t" id="nombre" maxlength="40" autocomplete="given-name" placeholder="${STAFF?"Nombre del invitado":"Para llamarte cuando esté lista"}" value="${STAFF?"":esc(store.get("nf_nombre")||"")}"></label>`)
     : `<label class="f" for="nombre">Tu nombre<input class="t" id="nombre" maxlength="40" autocomplete="name" value="${esc(store.get("nf_nombre")||"")}"></label>
        <label class="f" for="tel">Teléfono<input class="t" id="tel" type="tel" maxlength="15" autocomplete="tel" value="${esc(store.get("nf_tel")||"")}"></label>
        <label class="f" for="lugar">Dirección<input class="t" id="lugar" maxlength="120" autocomplete="street-address" placeholder="Calle, número, colonia" value="${esc(store.get("nf_dir")||"")}"></label>
@@ -718,6 +721,7 @@ async function send(){
   if(mode==="evento" && !cart.some(l=>l.unit>0)){
     // Una bebida a la vez por celular: revisa en la base los pedidos guardados que aún no se cargan
     const a = await activeEventoFresco(); if(a) return lockSheet(a);
+    const r = esperaRestante(); if(r>0) return esperaSheet(r);
   }
   if(mode==="domicilio" && !tiendaAbierta().abierta) return cerradoSheet();
   const v = id => (($("#"+id)||{}).value||"").trim(), box = $("#msg"), btn = $("#sendBtn");
@@ -733,6 +737,24 @@ async function send(){
   }
   if(mode==="domicilio" && (document.querySelector('input[name="pago"]:checked')||{}).value==="Transferencia" && !compData){
     box.innerHTML = `<p class="err">Sube la foto de tu comprobante de transferencia para enviar el pedido.</p>`; return;
+  }
+  if(nomFijo() && $("#nombre")) $("#nombre").value = nomFijo();
+  // Nombres repetidos en el mismo evento: el segundo "Roberto" debe agregar apellido o apodo
+  if(mode==="evento" && E){
+    const nn = normNom(v("nombre"));
+    if(nn){
+      btn.disabled = true; btn.textContent = "Revisando…";
+      const ref = doc(db,"nombres",(E+"__"+nn).slice(0,140));
+      let otro = false;
+      try{ const s = await getDoc(ref); if(s.exists()) otro = (s.data()||{}).dev !== DEV; else await setDoc(ref, {dev:DEV, e:E, n:nn, t:serverTimestamp()}); }catch(er){}
+      btn.disabled = false; btn.textContent = "Enviar pedido";
+      if(otro){
+        box.innerHTML = STAFF
+          ? `<p class="err">⚠️ Ya hay un <b>${esc(v("nombre"))}</b> pidiendo desde su celular.<br>Si es la misma persona, que pida desde su cel. Si es otra, agrega su <b>apellido o apodo</b>.</p>`
+          : `<p class="err">Ya hay otro invitado llamado <b>${esc(v("nombre"))}</b> en esta fiesta 😊<br>Agrega tu <b>apellido o un apodo</b> para que no se confundan sus bebidas.</p>`;
+        const i = $("#nombre"); if(i){ i.focus(); i.scrollIntoView({block:"center"}); } return;
+      }
+    }
   }
   btn.disabled = true; btn.textContent = "Enviando…";
   const numero = String(Math.floor(100 + Math.random()*900));
@@ -754,7 +776,7 @@ async function send(){
     if(STAFF){ cart = []; renderCart(); btn.disabled = false; btn.textContent = "Enviar pedido";
       openSheet(`<h3>✅ Pedido enviado</h3><div style="text-align:center;margin:14px 0"><div style="font-size:15px;color:var(--muted)">Dile a <b>${esc(orden.nombre)}</b> su número</div><div style="font-size:72px;font-weight:900;color:var(--neon);line-height:1.1">${esc(orden.numero)}</div><div style="font-size:14px;color:var(--muted)">Lo verá en la pantalla de la barra cuando esté lista</div></div><button class="primary" data-close>Siguiente invitado</button>`);
       return; }
-    store.set("nf_nombre", orden.nombre);
+    store.set("nf_nombre", orden.nombre); if(mode==="evento") fijarNom(orden.nombre);
     if(mode==="domicilio"){ store.set("nf_tel", orden.tel); store.set("nf_dir", orden.direccion); store.set("nf_ref", orden.ref); }
     mine.unshift({id:ref.id, t:Date.now()}); mine = mine.slice(0,10); saveMine();
     if(bebidaEvento){ const n = vasosPedidos()+1; store.set(vasosKey(), String(n)); try{ const m = JSON.parse(store.get("nf_vez")||"{}"); m[ref.id] = n; store.set("nf_vez", JSON.stringify(m)); }catch{} }
@@ -810,6 +832,7 @@ function track(id){
     }
     const prev = data[id], p = {id, ...snap.data()};
     data[id] = p;
+    if(p.estado==="entregado") marcaEntrega(id);
     if(prev && prev.estado!=="lista" && p.estado==="lista"){ ring(); if(document.visibilityState!=="visible") pendingBeep = true; }
     if(prev && p.rep && p.rep.fase==="llego" && (!prev.rep || prev.rep.fase!=="llego")){ ring("🚪 ¡Llegó tu pedido!"); if(document.visibilityState!=="visible") pendingBeep = true; }
     if(p.estado==="entregado" || p.estado==="cancelado"){ watchers[id](); delete watchers[id]; }
@@ -939,6 +962,24 @@ function backToMenu(){
 function closedSheet(){
   openSheet(`<button class="close" data-close>Cerrar ✕</button><h3>${sinEvento?"Aún no hay evento":evento===null?"Un momento…":"Este evento ya cerró"}</h3>
     <p class="desc" style="font-size:14.5px;margin-top:8px">${sinEvento?"Esta barra todavía no tiene un evento activo. Pregunta en la barra.":evento===null?"Estamos cargando el evento, intenta de nuevo en unos segundos.":"Ya no se reciben pedidos para este evento. ¡Gracias por venir!"}</p>`);
+}
+// ===== Un celular = un invitado: después del primer pedido en el evento, el nombre ya no se cambia =====
+function nomFijo(){ if(STAFF || mode!=="evento" || !E) return ""; try{ return localStorage.getItem("nf_nomE_"+E) || ""; }catch(e){ return ""; } }
+function fijarNom(n){ if(STAFF || mode!=="evento" || !E) return; try{ if(!localStorage.getItem("nf_nomE_"+E)) localStorage.setItem("nf_nomE_"+E, n); }catch(e){} }
+// ===== Espera entre bebidas (candado por evento: el administrador la activa en el panel) =====
+function marcaEntrega(id){ try{ if(!localStorage.getItem("nf_ent_"+id)) localStorage.setItem("nf_ent_"+id, String(Date.now())); }catch(e){} }
+function esperaRestante(){
+  const min = evento && +evento.espera; if(STAFF || mode!=="evento" || !(min>0)) return 0;
+  let ult = 0;
+  mine.forEach(m=>{ const p = data[m.id]; if(p && p.modo==="evento" && p.evento===E && p.estado==="entregado"){ marcaEntrega(m.id); let t = 0; try{ t = +localStorage.getItem("nf_ent_"+m.id)||0; }catch(e){} if(t>ult) ult = t; } });
+  return ult ? Math.max(0, min*60000 - (Date.now()-ult)) : 0;
+}
+function esperaSheet(ms){
+  const m = Math.ceil(ms/60000);
+  openSheet(`<button class="close" data-close>Cerrar ✕</button><h3>⏳ ¡Disfruta tu bebida!</h3>
+    <p class="desc" style="font-size:15px;margin-top:8px">Para que todos los invitados reciban su bebida a tiempo, podrás pedir la siguiente en <b style="color:var(--neon);font-size:20px">${m} min</b>.</p>
+    <p class="desc" style="font-size:14px;margin-top:10px">🥤 Cuando vayas por ella, lleva tu vaso para cambiarlo por la nueva.</p>
+    <div style="margin-top:18px"><button class="primary" data-close>Entendido</button></div>`);
 }
 function lockSheet(p){
   openSheet(`<button class="close" data-close>Cerrar ✕</button><h3>Ya tienes una bebida pedida</h3>

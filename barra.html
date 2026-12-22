@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="94">
+<meta name="app-ver" content="96">
 <meta name="theme-color" content="#140a2e">
 <link rel="icon" type="image/png" href="icon-barra.png">
 <link rel="apple-touch-icon" href="icon-barra.png">
@@ -600,6 +600,8 @@ function homeStaff(){
   return `<section class="blk"><h2>Tu evento <span class="rolbdg">🍹 Bartender</span></h2>
     ${cards || `<p class="empty">Todavía no hay un evento abierto para ti. Pídele al encargado que lo active.</p>`}</section>`;
 }
+const ESPERAS = [0,10,15,20,30];
+const esperaBtn = e => { const m = +e.espera||0; return `<button class="sec stf${m?" on":""}" data-espera="${e.id}" style="width:100%;justify-content:flex-start">${m?`⏱️ Espera entre bebidas: <b>${m} min</b>`:"⏱️ Espera entre bebidas: <b>sin espera</b>"} <small style="margin-left:auto;opacity:.75">toca para cambiar</small></button>`; };
 const staffBtn = e => `<button class="sec stf${e.staff?" on":""}" data-staffev="${e.id}" style="width:100%;justify-content:flex-start">${e.staff?"✅ Bartenders: <b>SÍ</b> ven este evento":"🚫 Bartenders: <b>NO</b> ven este evento"} <small style="margin-left:auto;opacity:.75">toca para cambiar</small></button>`;
 function homeView(){
   if(esStaff()) return homeStaff();
@@ -608,6 +610,7 @@ function homeView(){
       <div class="evh"><b>${esc(e.nombre)}</b><small>${fecha(e.creado)} · ${e.personas} personas · ${e.fisicas?(e.fisicas.length>1?"Barras ":"Barra ")+e.fisicas.join(", "):e.barras+" "+(e.barras>1?"barras":"barra")} · ${menusTxt(e)}</small></div>
       ${servicioBtn(e)}
       ${staffBtn(e)}
+      ${esperaBtn(e)}
       ${menusBtns(e)}
       <div class="evb" style="margin-bottom:6px"><button class="sec" data-menuctx="${e.id}">🥤 Bebidas de este evento</button></div>
       <div class="evb">
@@ -1350,13 +1353,28 @@ function invBanner(e){
       : `<small style="display:block;margin-top:6px;color:var(--muted)">Faltan ${-extra} para completar los contratados. Cuenta a cada celular (o nombre, si se pidió en barra) en su primera bebida.</small>`}
   </div>`;
 }
+// Candado anti-trampa: avisa si el mismo invitado (por nombre o por celular) ya tiene otra bebida sin entregar,
+// o si su nombre ya pidió antes desde OTRO celular (incógnito, otro navegador o celular prestado)
+const ACTIVOS = ["nuevo","preparando","lista"];
+function alertaTrampa(p){
+  if(p.modo!=="evento" || !ACTIVOS.includes(p.estado)) return "";
+  const nom = invNom(p.nombre), out = [];
+  const otra = pedidos.find(q=>q.id!==p.id && q.modo==="evento" && q.evento===p.evento && ACTIVOS.includes(q.estado) && ((q.ref && q.ref===p.ref) || (nom && invNom(q.nombre)===nom)));
+  if(otra) out.push(`⚠️ ${esc(String(p.nombre).split(" ")[0])} ya tiene otra bebida sin entregar (#${esc(otra.numero)})`);
+  if(p.ref && /^dev:/.test(p.ref) && nom){
+    const otroCel = pedidos.find(q=>q.id!==p.id && q.modo==="evento" && q.evento===p.evento && q.estado!=="cancelado" && q.ref && /^dev:/.test(q.ref) && q.ref!==p.ref && invNom(q.nombre)===nom);
+    if(otroCel) out.push("📱 Este nombre ya pidió desde OTRO celular");
+  }
+  return out.map(t=>`<span style="display:table;margin:4px 0 2px;background:#e01b1b;color:#fff;font-weight:900;font-size:12.5px;border-radius:6px;padding:3px 8px;animation:invp 1.2s ease-in-out infinite">${t}</span>`).join("");
+}
 function vezBadge(p){
   if(p.modo!=="evento" || p.estado==="cancelado") return "";
-  const n = invStats().vez[p.id]; if(!n) return "";
+  const al = alertaTrampa(p);
+  const n = invStats().vez[p.id]; if(!n) return al;
   const sinDato = !(p.ref && /^(dev|barra):/.test(p.ref)), barra = p.ref && p.ref.startsWith("barra:");
-  return n===1
+  return (n===1
     ? `<span style="display:table;margin:4px 0 2px;background:#2ecc71;color:#08210f;font-weight:900;font-size:12px;border-radius:6px;padding:2px 8px">🆕 1ª bebida · invitado nuevo${barra?" (barra)":""}${sinDato?" ?":""}</span>`
-    : `<span style="display:table;margin:4px 0 2px;background:#ffd23f;color:#1a0b3a;font-weight:900;font-size:12px;border-radius:6px;padding:2px 8px">♻️ ${n}ª bebida · pide su vaso</span>`;
+    : `<span style="display:table;margin:4px 0 2px;background:#ffd23f;color:#1a0b3a;font-weight:900;font-size:12px;border-radius:6px;padding:2px 8px">♻️ ${n}ª bebida · pide su vaso</span>`) + al;
 }
 
 // ===== Pedido capturado en la barra (invitado sin celular) =====
@@ -1686,6 +1704,8 @@ document.addEventListener("submit", async e=>{
 document.addEventListener("click", async e=>{
   const t = e.target.closest("button"); if(!t) return;
   if(t.dataset.salir!==undefined){ signOut(auth); return; }
+  if(t.dataset.espera){ if(esStaff()) return; const e0 = eventos.find(x=>x.id===t.dataset.espera); if(!e0) return; const ant = +e0.espera||0, v = ESPERAS[(ESPERAS.indexOf(ant)+1)%ESPERAS.length]; e0.espera = v; render();
+    updateDoc(doc(db,"eventos",e0.id), {espera: v}).catch(()=>{ e0.espera = ant; render(); alert("No se pudo guardar. Revisa el internet."); }); return; }
   if(t.dataset.staffev){ if(esStaff()) return; const e0 = eventos.find(x=>x.id===t.dataset.staffev); if(!e0) return; const v = !e0.staff; e0.staff = v; render();
     updateDoc(doc(db,"eventos",e0.id), {staff: v}).catch(()=>{ e0.staff = !v; render(); alert("No se pudo guardar. Revisa el internet."); }); return; }
   if(t.dataset.acc){ const p0 = pedidos.find(x=>x.id===t.dataset.pid); accion = {id:t.dataset.pid, tipo:t.dataset.acc, motivo:"", prep: p0 && (p0.estado==="lista" || p0.rep) ? true : p0 && p0.estado==="nuevo" ? false : undefined}; render(); return; }
